@@ -130,9 +130,9 @@ function normalizeZeroMean(dataset::AbstractArray{<:Real,2}, normalizationParame
 end;    
 
 function normalizeZeroMean(dataset::AbstractArray{<:Real,2})      #nico
-    #
-    # Codigo a desarrollar
-    #
+    normalizationParams = calculateZeroMeanNormalizationParameters(dataset);
+
+    return normalizeZeroMean(dataset, normalizationParams);
 end;
 
 function classifyOutputs(outputs::AbstractArray{<:Real,1}; threshold::Real=0.5)         #seba + nico
