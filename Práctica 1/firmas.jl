@@ -118,9 +118,15 @@ function normalizeZeroMean!(dataset::AbstractArray{<:Real,2})     #paola
 end;
 
 function normalizeZeroMean(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})       #nico
-    #
-    # Codigo a desarrollar
-    #
+    avg = normalizationParameters[1];
+    std_dev = normalizationParameters[2];
+
+    normalizedData = (dataset .-avg) ./ std_dev; #se crea copia en memoria con los resultados
+
+    zeroStdColumns = vec(std_dev .== 0);
+    normalizedData[:, zeroStdColumns] .= 0;
+
+    return normalizedData;
 end;    
 
 function normalizeZeroMean(dataset::AbstractArray{<:Real,2})      #nico
