@@ -94,15 +94,21 @@ function normalizeMinMax(dataset::AbstractArray{<:Real,2})      #mojo
 end;
 
 function normalizeZeroMean!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})      #paola
-    #
-    # Codigo a desarrollar
-    #
+    avgValues = normalizationParameters[1];
+    stdValues = normalizationParameters[2];
+
+    dataset .-= avgValues;
+    dataset ./= stdValues;
+
+    dataset[:, vec(stdValues .== 0)] .= 0;
+
+    return dataset;
 end;
 
 function normalizeZeroMean!(dataset::AbstractArray{<:Real,2})     #paola
-    #
-    # Codigo a desarrollar
-    #
+    normalizationParameters = calculateZeroMeanNormalizationParameters(dataset);
+
+    return normalizeZeroMean!(dataset, normalizationParameters);
 end;
 
 function normalizeZeroMean(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})       #nico
