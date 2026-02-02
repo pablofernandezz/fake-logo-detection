@@ -11,7 +11,7 @@ using Flux
 using Flux.Losses
 
 
-function oneHotEncoding(feature::AbstractArray{<:Any,1}, classes::AbstractArray{<:Any,1})
+function oneHotEncoding(feature::AbstractArray{<:Any,1}, classes::AbstractArray{<:Any,1})      #mon 
     
     #analizamos la cantidad de clases que hay.
     numClasses = length(classes);
@@ -25,7 +25,7 @@ function oneHotEncoding(feature::AbstractArray{<:Any,1}, classes::AbstractArray{
     
 end;
 
-function oneHotEncoding(feature::AbstractArray{<:Any,1})
+function oneHotEncoding(feature::AbstractArray{<:Any,1})            #mon
 
     #analizaremos por nuestra cuenta las clases que hay en el vector de características
     classes= unique(feature);
@@ -35,35 +35,35 @@ function oneHotEncoding(feature::AbstractArray{<:Any,1})
 
 end;
 
-function oneHotEncoding(feature::AbstractArray{Bool,1})
+function oneHotEncoding(feature::AbstractArray{Bool,1})         #mon
 
     #en el caso de que el vector de características sea booleano, sabemos que solo hay 2 clases.
     return reshape(feature, :, 1);
 
 end;
 
-function calculateMinMaxNormalizationParameters(dataset::AbstractArray{<:Real,2})
+function calculateMinMaxNormalizationParameters(dataset::AbstractArray{<:Real,2})       #mon
     
     #devolvemos directamente cada minimo y máximo de cada columna de la matriz de datos.
     return (minimum(dataset, dims=1), maximum(dataset, dims=1));
 
 end;
 
-function calculateZeroMeanNormalizationParameters(dataset::AbstractArray{<:Real,2})
+function calculateZeroMeanNormalizationParameters(dataset::AbstractArray{<:Real,2})         #mon
 
     #devolvemos directamente la media y desviación típica de cada columna de la matriz de datos.
     return (mean(dataset, dims=1), std(dataset, dims=1));
 
 end;
 
-function normalizeMinMax!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})
+function normalizeMinMax!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})        #seba
     #
     # Codigo a desarrollar
     #
 end;
 
-function normalizeMinMax!(dataset::AbstractArray{<:Real,2})
-    #
+function normalizeMinMax!(dataset::AbstractArray{<:Real,2})       #seba
+    #   
     # Codigo a desarrollar
     #
 end;
@@ -80,37 +80,37 @@ function normalizeMinMax(dataset::AbstractArray{<:Real,2})      #mojo
     #
 end;
 
-function normalizeZeroMean!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})
+function normalizeZeroMean!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})      #paola
     #
     # Codigo a desarrollar
     #
 end;
 
-function normalizeZeroMean!(dataset::AbstractArray{<:Real,2})
+function normalizeZeroMean!(dataset::AbstractArray{<:Real,2})     #paola
     #
     # Codigo a desarrollar
     #
 end;
 
-function normalizeZeroMean(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})
+function normalizeZeroMean(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})       #nico
+    #
+    # Codigo a desarrollar
+    #
+end;    
+
+function normalizeZeroMean(dataset::AbstractArray{<:Real,2})      #nico
     #
     # Codigo a desarrollar
     #
 end;
 
-function normalizeZeroMean(dataset::AbstractArray{<:Real,2})
+function classifyOutputs(outputs::AbstractArray{<:Real,1}; threshold::Real=0.5)         #seba + nico
     #
     # Codigo a desarrollar
     #
 end;
 
-function classifyOutputs(outputs::AbstractArray{<:Real,1}; threshold::Real=0.5)
-    #
-    # Codigo a desarrollar
-    #
-end;
-
-function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5)
+function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5)     #seba + nico
     #
     # Codigo a desarrollar
     #
@@ -140,7 +140,7 @@ function accuracy(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,
     #
 end;
 
-function buildClassANN(numInputs::Int, topology::AbstractArray{<:Int,1}, numOutputs::Int; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)))
+function buildClassANN(numInputs::Int, topology::AbstractArray{<:Int,1}, numOutputs::Int; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)))     #mon
     #
     # Codigo a desarrollar
     #
