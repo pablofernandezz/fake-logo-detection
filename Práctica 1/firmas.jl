@@ -68,13 +68,13 @@ function normalizeMinMax!(dataset::AbstractArray{<:Real,2})
     #
 end;
 
-function normalizeMinMax(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})
+function normalizeMinMax(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})         #mojo
     #
     # Codigo a desarrollar
     #
 end;
 
-function normalizeMinMax(dataset::AbstractArray{<:Real,2})
+function normalizeMinMax(dataset::AbstractArray{<:Real,2})      #mojo
     #
     # Codigo a desarrollar
     #
@@ -116,25 +116,25 @@ function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5)
     #
 end;
 
-function accuracy(outputs::AbstractArray{Bool,1}, targets::AbstractArray{Bool,1})
+function accuracy(outputs::AbstractArray{Bool,1}, targets::AbstractArray{Bool,1})           #mojo & paola
     #
     # Codigo a desarrollar
     #
 end;
 
-function accuracy(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2})
+function accuracy(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2})           #mojo & paola
     #
     # Codigo a desarrollar
     #
 end;
 
-function accuracy(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)
+function accuracy(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)        #mojo & paola
     #
     # Codigo a desarrollar
     #
 end;
 
-function accuracy(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,2}; threshold::Real=0.5)
+function accuracy(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,2}; threshold::Real=0.5)        #mojo & paola
     #
     # Codigo a desarrollar
     #
