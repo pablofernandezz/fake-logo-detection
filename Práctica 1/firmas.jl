@@ -57,15 +57,28 @@ function calculateZeroMeanNormalizationParameters(dataset::AbstractArray{<:Real,
 end;
 
 function normalizeMinMax!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})        #seba
-    #
-    # Codigo a desarrollar
-    #
+    
+    # Ya nos dan los valores de normalizacion, por lo que lo que tenemos que hacer es leer esa tupla
+    minValues = normalizationParameters[1];
+    maxValues = normalizationParameters[2];
+
+    dataset .-= minValues;
+    dataset ./= (maxValues .- minValues);
+
+    # Si hay algun atributo en el que todos los valores son iguales, se pone a 0
+    dataset[:, vec(minValues.==maxValues)] .= 0;
+
+    return dataset
+
 end;
 
 function normalizeMinMax!(dataset::AbstractArray{<:Real,2})       #seba
-    #   
-    # Codigo a desarrollar
-    #
+
+    #Llamamos a la funciona para normalizar los valores
+    normalizationParameters = calculateMinMaxNormalizationParameters(dataset);
+    # A continuacion, lo unico que hay que hacer es llamar a la funcion anterior.
+    return normalizeMinMax!(dataset, normalizationParameters);
+    
 end;
 
 function normalizeMinMax(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})         #mojo
