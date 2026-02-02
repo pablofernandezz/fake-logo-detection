@@ -82,15 +82,21 @@ function normalizeMinMax!(dataset::AbstractArray{<:Real,2})       #seba
 end;
 
 function normalizeMinMax(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})         #mojo
-    #
-    # Codigo a desarrollar
-    #
+    # se copian los datos originales para no modificar el dataset de entrada
+    newDataset = copy(dataset)
+    
+    # llamamos a la funcion de antes que modifica la copia del dataset
+    normalizeMinMax!(newDataset, normalizationParameters)
+    
+    return newDataset
 end;
 
 function normalizeMinMax(dataset::AbstractArray{<:Real,2})      #mojo
-    #
-    # Codigo a desarrollar
-    #
+    # calcular parametros
+    normalizationParameters = calculateMinMaxNormalizationParameters(dataset)
+    
+    # llamamos a la funciona anterior
+    return normalizeMinMax(dataset, normalizationParameters)
 end;
 
 function normalizeZeroMean!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})      #paola
