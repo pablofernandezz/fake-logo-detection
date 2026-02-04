@@ -11,7 +11,7 @@ using Flux
 using Flux.Losses
 
 
-function oneHotEncoding(feature::AbstractArray{<:Any,1}, classes::AbstractArray{<:Any,1})      #mon 
+function oneHotEncoding(feature::AbstractArray{<:Any,1}, classes::AbstractArray{<:Any,1}) 
     
     #analizamos la cantidad de clases que hay.
     numClasses = length(classes);
@@ -25,7 +25,7 @@ function oneHotEncoding(feature::AbstractArray{<:Any,1}, classes::AbstractArray{
     
 end;
 
-function oneHotEncoding(feature::AbstractArray{<:Any,1})            #mon
+function oneHotEncoding(feature::AbstractArray{<:Any,1})          
 
     #analizaremos por nuestra cuenta las clases que hay en el vector de características
     classes= unique(feature);
@@ -35,28 +35,28 @@ function oneHotEncoding(feature::AbstractArray{<:Any,1})            #mon
 
 end;
 
-function oneHotEncoding(feature::AbstractArray{Bool,1})         #mon
+function oneHotEncoding(feature::AbstractArray{Bool,1})        
 
     #en el caso de que el vector de características sea booleano, sabemos que solo hay 2 clases.
     return reshape(feature, :, 1);
 
 end;
 
-function calculateMinMaxNormalizationParameters(dataset::AbstractArray{<:Real,2})       #mon
+function calculateMinMaxNormalizationParameters(dataset::AbstractArray{<:Real,2})      
     
     #devolvemos directamente cada minimo y máximo de cada columna de la matriz de datos.
     return (minimum(dataset, dims=1), maximum(dataset, dims=1));
 
 end;
 
-function calculateZeroMeanNormalizationParameters(dataset::AbstractArray{<:Real,2})         #mon
+function calculateZeroMeanNormalizationParameters(dataset::AbstractArray{<:Real,2})        
 
     #devolvemos directamente la media y desviación típica de cada columna de la matriz de datos.
     return (mean(dataset, dims=1), std(dataset, dims=1));
 
 end;
 
-function normalizeMinMax!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})        #seba
+function normalizeMinMax!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})     
     
     # Ya nos dan los valores de normalizacion, por lo que lo que tenemos que hacer es leer esa tupla
     minValues = normalizationParameters[1];
@@ -72,7 +72,7 @@ function normalizeMinMax!(dataset::AbstractArray{<:Real,2}, normalizationParamet
 
 end;
 
-function normalizeMinMax!(dataset::AbstractArray{<:Real,2})       #seba
+function normalizeMinMax!(dataset::AbstractArray{<:Real,2})     
 
     #Llamamos a la funciona para normalizar los valores
     normalizationParameters = calculateMinMaxNormalizationParameters(dataset);
@@ -81,7 +81,7 @@ function normalizeMinMax!(dataset::AbstractArray{<:Real,2})       #seba
     
 end;
 
-function normalizeMinMax(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})         #mojo
+function normalizeMinMax(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})      
     # se copian los datos originales para no modificar el dataset de entrada
     newDataset = copy(dataset)
     
@@ -91,7 +91,7 @@ function normalizeMinMax(dataset::AbstractArray{<:Real,2}, normalizationParamete
     return newDataset
 end;
 
-function normalizeMinMax(dataset::AbstractArray{<:Real,2})      #mojo
+function normalizeMinMax(dataset::AbstractArray{<:Real,2})    
     # calcular parametros
     normalizationParameters = calculateMinMaxNormalizationParameters(dataset)
     
@@ -99,7 +99,7 @@ function normalizeMinMax(dataset::AbstractArray{<:Real,2})      #mojo
     return normalizeMinMax(dataset, normalizationParameters)
 end;
 
-function normalizeZeroMean!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})      #paola
+function normalizeZeroMean!(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})     
     avgValues = normalizationParameters[1];
     stdValues = normalizationParameters[2];
 
@@ -111,25 +111,21 @@ function normalizeZeroMean!(dataset::AbstractArray{<:Real,2}, normalizationParam
     return dataset;
 end;
 
-function normalizeZeroMean!(dataset::AbstractArray{<:Real,2})     #paola
+function normalizeZeroMean!(dataset::AbstractArray{<:Real,2})    
     normalizationParameters = calculateZeroMeanNormalizationParameters(dataset);
 
     return normalizeZeroMean!(dataset, normalizationParameters);
 end;
 
-function normalizeZeroMean(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})       #nico
-    avg = normalizationParameters[1];
-    std_dev = normalizationParameters[2];
+function normalizeZeroMean(dataset::AbstractArray{<:Real,2}, normalizationParameters::NTuple{2, AbstractArray{<:Real,2}})      
+    newDataset = copy(dataset)
 
-    normalizedData = (dataset .-avg) ./ std_dev; #se crea copia en memoria con los resultados
+    normalizeZeroMean!(newDataset, normalizationParameters)
 
-    zeroStdColumns = vec(std_dev .== 0);
-    normalizedData[:, zeroStdColumns] .= 0;
-
-    return normalizedData;
+    return newDataset
 end;    
 
-function normalizeZeroMean(dataset::AbstractArray{<:Real,2})      #nico
+function normalizeZeroMean(dataset::AbstractArray{<:Real,2})    
     normalizationParams = calculateZeroMeanNormalizationParameters(dataset);
 
     return normalizeZeroMean(dataset, normalizationParams);
