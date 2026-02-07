@@ -133,7 +133,7 @@ end;
 
 function classifyOutputs(outputs::AbstractArray{<:Real,1}; threshold::Real=0.5)         #seba + nico
     
-    return outputs .>= threshold
+    return outputs .>= threshold #con el . recorremos todo el vec
 end;
 
 function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5)     #seba + nico
