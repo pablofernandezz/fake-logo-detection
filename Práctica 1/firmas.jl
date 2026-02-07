@@ -132,15 +132,22 @@ function normalizeZeroMean(dataset::AbstractArray{<:Real,2})
 end;
 
 function classifyOutputs(outputs::AbstractArray{<:Real,1}; threshold::Real=0.5)         #seba + nico
-    #
-    # Codigo a desarrollar
-    #
+    
+    return outputs .>= threshold
 end;
 
 function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5)     #seba + nico
-    #
-    # Codigo a desarrollar
-    #
+    
+    if size(outputs, 2) == 1 #Si es clasificacion binaria
+        return reshape(classifyOutputs(outputs[:]; threshold=threshold), :, 1) #Cambiamos de matriz a vec, lo pasamos a la fun anterior y volvemos a cambiarlo a matriz
+
+    else #Si es clasificacion multiclase
+        (_, indicesMaxEachInstance) = findmax(outputs, dims=2);  #Buscamos los maximos
+        output = falses(size(outputs)); #Cramos una matriz llena de falses
+        output[indicesMaxEachInstance] .= true; #Ponemos en true solo dnd encontramos maximos
+
+        return output #lo llamamos output en vez de outputs para no confundirlo el parametro de entrada
+    end
 end;
 
 function accuracy(outputs::AbstractArray{Bool,1}, targets::AbstractArray{Bool,1})           #mojo & paola
