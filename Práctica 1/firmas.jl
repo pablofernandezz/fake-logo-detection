@@ -164,16 +164,21 @@ function accuracy(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2}
     end
 end;
 
-function accuracy(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)        #mojo & paola
-    #
-    # Codigo a desarrollar
-    #
+function accuracy(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)        
+    outputs_bool = classifyOutputs(outputs; threshold=threshold);
+
+    return accuracy(outputs_bool, targets);
 end;
 
-function accuracy(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,2}; threshold::Real=0.5)        #mojo & paola
-    #
-    # Codigo a desarrollar
-    #
+function accuracy(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,2}; threshold::Real=0.5)        
+    if size(outputs, 2) == 1
+        return accuracy(outputs[:, 1], targets[:, 1]; threshold=threshold);
+        
+    else
+        outputs_bool = classifyOutputs(outputs);
+
+        return accuracy(outputs_bool, targets);
+    end
 end;
 
 function buildClassANN(numInputs::Int, topology::AbstractArray{<:Int,1}, numOutputs::Int; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)))     #mon
