@@ -150,16 +150,18 @@ function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5) 
     end
 end;
 
-function accuracy(outputs::AbstractArray{Bool,1}, targets::AbstractArray{Bool,1})           #mojo & paola
-    #
-    # Codigo a desarrollar
-    #
+function accuracy(outputs::AbstractArray{Bool,1}, targets::AbstractArray{Bool,1}) 
+    return mean(outputs .== targets)    #la precisión es la media del numero de coindidencias entre entradas y salidas
 end;
 
-function accuracy(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2})           #mojo & paola
-    #
-    # Codigo a desarrollar
-    #
+function accuracy(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2})
+    if size(outputs,2)==1 
+        return accuracy(outputs[:,1], targets[:,1])     # en el caso de que slo haya una coluna se llama a la funciona anterior
+
+    else # se compara fila a fila si son iguales usando eachrow y lo guardamos en un verctor de booleanos 
+        class_comparison=eachrow(outputs) .==eachrow(targets); 
+        return mean(class_comparison) #devolvemos la media aciertos
+    end
 end;
 
 function accuracy(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)        #mojo & paola
