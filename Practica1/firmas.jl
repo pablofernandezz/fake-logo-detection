@@ -131,15 +131,15 @@ function normalizeZeroMean(dataset::AbstractArray{<:Real,2})
     return normalizeZeroMean(dataset, normalizationParams);
 end;
 
-function classifyOutputs(outputs::AbstractArray{<:Real,1}; threshold::Real=0.5)         #seba + nico
+function classifyOutputs(outputs::AbstractArray{<:Real,1}; threshold::Real=0.5)     
     
-    return outputs .>= threshold #con el . recorremos todo el vec
+    return outputs .>= threshold
 end;
 
-function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5)     #seba + nico
+function classifyOutputs(outputs::AbstractArray{<:Real,2}; threshold::Real=0.5)     
     
     if size(outputs, 2) == 1 #Si es clasificacion binaria
-        return reshape(classifyOutputs(outputs[:]; threshold=threshold), :, 1) #Cambiamos de matriz a vec, lo pasamos a la fun anterior y volvemos a cambiarlo a matriz
+        return reshape(classifyOutputs(outputs[:]; threshold), :, 1) #Cambiamos de matriz a vec, lo pasamos a la fun anterior y volvemos a cambiarlo a matriz
 
     else #Si es clasificacion multiclase
         (_, indicesMaxEachInstance) = findmax(outputs, dims=2);  #Buscamos los maximos
@@ -156,7 +156,7 @@ end;
 
 function accuracy(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2})
     if size(outputs,2)==1 
-        return accuracy(outputs[:,1], targets[:,1])     # en el caso de que slo haya una coluna se llama a la funciona anterior
+        return accuracy(outputs[:,1], targets[:,1])     # en el caso de que solo haya una coluna se llama a la funciona anterior
 
     else # se compara fila a fila si son iguales usando eachrow y lo guardamos en un verctor de booleanos 
         class_comparison=eachrow(outputs) .==eachrow(targets); 
@@ -165,7 +165,7 @@ function accuracy(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2}
 end;
 
 function accuracy(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)        
-    outputs_bool = classifyOutputs(outputs; threshold=threshold);
+    outputs_bool = classifyOutputs(outputs; threshold);
 
     return accuracy(outputs_bool, targets);
 end;
@@ -181,10 +181,21 @@ function accuracy(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,
     end
 end;
 
-function buildClassANN(numInputs::Int, topology::AbstractArray{<:Int,1}, numOutputs::Int; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)))     #mon
-    #
-    # Codigo a desarrollar
-    #
+function buildClassANN(numInputs::Int, topology::AbstractArray{<:Int,1}, numOutputs::Int; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)))     
+    
+    ann=Chain();
+    numInputsLayer=numInputs
+    numOutputsLayer=numOutputs
+    if !isempty(topology)
+        for (i,numOutputsLayer) in enumerate(topology)
+            ann = Chain(ann..., Dense(numInputsLayer, numOutputsLayer, transferFunctions[i]) )
+            numInputsLayer = numOutputsLayer
+        end
+    end
+
+    if numOutputs==1 ann = Chain(ann..., Dense(numInputsLayer, numOutputsLayer, σ) );
+    else ann = Chain(ann..., Dense(numInputsLayer, numOutputsLayer, identity), softmax) end
+    return ann
 end;
 
 function trainClassANN(topology::AbstractArray{<:Int,1}, dataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)), maxEpochs::Int=1000, minLoss::Real=0.0, learningRate::Real=0.01)
