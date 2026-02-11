@@ -199,15 +199,48 @@ function buildClassANN(numInputs::Int, topology::AbstractArray{<:Int,1}, numOutp
 end;
 
 function trainClassANN(topology::AbstractArray{<:Int,1}, dataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)), maxEpochs::Int=1000, minLoss::Real=0.0, learningRate::Real=0.01)
-    #
-    # Codigo a desarrollar
-    #
+    inputs =Float32.(dataset[1]);
+    targets = (dataset[2]); 
+
+    numInputs = size(inputs, 2);
+    numOutputs = size(targets, 2);
+
+    ann = buildClassANN(numInputs, topology, numOutputs; transferFunctions=transferFunctions);
+
+    loss(model,x,y)= (size(y,1)==1) ? Flux.Losses.binarycrossentropy(model(x), y) : Flux.Losses.crossentropy(model(x), y);
+
+    opt_state = Flux.setup(Adam(learningRate), ann);
+
+    inputs_t = inputs';
+    targets_t = targets';
+
+    data = [(inputs_t, targets_t)];
+
+    loss_history = Float32[];
+
+    current_loss = loss(ann, inputs_t, targets_t);
+    push!(loss_history, current_loss);
+
+    for epoch in 1:maxEpochs
+        if current_loss <= minLoss
+            break
+        end
+
+        Flux.train!(loss, ann, data, opt_state);
+        current_loss = loss(ann, inputs_t, targets_t);
+        push!(loss_history, current_loss);
+    end
+
+    return (ann, loss_history);
 end;
 
 function trainClassANN(topology::AbstractArray{<:Int,1}, (inputs, targets)::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,1}}; transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)), maxEpochs::Int=1000, minLoss::Real=0.0, learningRate::Real=0.01)
-    #
-    # Codigo a desarrollar
-    #
+    targets_matrix = reshape(targets, :, 1);
+    return trainClassANN(topology, (inputs, targets_matrix); 
+        transferFunctions=transferFunctions, 
+        maxEpochs=maxEpochs, 
+        minLoss=minLoss, 
+        learningRate=learningRate);
 end;
 
 
