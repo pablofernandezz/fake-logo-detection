@@ -251,9 +251,15 @@ end;
 using Random
 
 function holdOut(N::Int, P::Real)
-    #
-    # Codigo a desarrollar
-    #
+    indices = randperm(N); #índices aleatorios 
+
+    patrones = Int(floor(N * P)); #usamos porcentaje P para saber el nº patrones del test
+
+    # dividimos los índices (los primeros para entrenamiento y los últimos para test)
+    trainingIndices = indices[1:end-patrones];
+    testIndices = indices[end-patrones+1:end];
+
+    return (trainingIndices, testIndices);
 end;
 
 function holdOut(N::Int, Pval::Real, Ptest::Real)
