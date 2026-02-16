@@ -263,20 +263,110 @@ function holdOut(N::Int, P::Real)
 end;
 
 function holdOut(N::Int, Pval::Real, Ptest::Real)
-    #
-    # Codigo a desarrollar
-    #
+    (indices_resto, indices_test)=holdOut(N, Ptest)
+
+    numPatronesVal = Int(floor(N * Pval)); # 
+
+    Pnueva = numPatronesVal / length(indices_resto);
+
+    (indices_entrenamiento_relativo, indices_resto_relativo)=holdOut(length(indices_resto), Pnueva);
+
+    return(indices_resto[indices_entrenamiento_relativo], indices_resto[indices_resto_relativo], indices_test)
 end;
 
 function trainClassANN(topology::AbstractArray{<:Int,1},
-    trainingDataset::  Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}};
+    trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}};
     validationDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}=(Array{eltype(trainingDataset[1]),2}(undef,0,size(trainingDataset[1],2)), falses(0,size(trainingDataset[2],2))),
-    testDataset::      Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}=(Array{eltype(trainingDataset[1]),2}(undef,0,size(trainingDataset[1],2)), falses(0,size(trainingDataset[2],2))),
+    testDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}=(Array{eltype(trainingDataset[1]),2}(undef,0,size(trainingDataset[1],2)), falses(0,size(trainingDataset[2],2))),
     transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)),
     maxEpochs::Int=1000, minLoss::Real=0.0, learningRate::Real=0.01, maxEpochsVal::Int=20)
-    #
-    # Codigo a desarrollar
-    #
+
+    # 1. Preparación de datos: Convertir a Float32 y Trasponer
+    # Flux espera que los patrones estén en columnas
+    inputs_train = Float32.(trainingDataset[1])';
+    targets_train = trainingDataset[2]';
+    
+    inputs_val = Float32.(validationDataset[1])';
+    targets_val = validationDataset[2]';
+    
+    inputs_test = Float32.(testDataset[1])';
+    targets_test = testDataset[2]';
+
+    # Detectar si tenemos validación y test (si no están vacíos)
+    has_val = size(inputs_val, 2) > 0;
+    has_test = size(inputs_test, 2) > 0;
+
+    # 2. Construcción de la RNA
+    numInputs = size(inputs_train, 1);
+    numOutputs = size(targets_train, 1);
+    ann = buildClassANN(numInputs, topology, numOutputs; transferFunctions=transferFunctions);
+
+    # 3. Configuración del entrenamiento
+    loss(model,x,y)= (size(y,1)==1) ? Flux.Losses.binarycrossentropy(model(x), y) : Flux.Losses.crossentropy(model(x), y);
+    opt_state = Flux.setup(Adam(learningRate), ann);
+    
+    # Batch único con todos los datos de entrenamiento
+    data = [(inputs_train, targets_train)];
+
+    # 4. Inicialización de vectores de histórico
+    trainingLosses = Float32[];
+    validationLosses = Float32[];
+    testLosses = Float32[];
+
+    # 5. Cálculo del Ciclo 0 (Antes de entrenar)
+    push!(trainingLosses, loss(ann, inputs_train, targets_train));
+    if has_val push!(validationLosses, loss(ann, inputs_val, targets_val)) end;
+    if has_test push!(testLosses, loss(ann, inputs_test, targets_test)) end;
+
+    # Variables para Early Stopping
+    best_val_loss = has_val ? validationLosses[1] : Inf32;
+    best_ann = deepcopy(ann); # Guardamos copia inicial
+    epochsWithoutImprovement = 0;
+
+    # 6. Bucle de Entrenamiento
+    for epoch in 1:maxEpochs
+        # Entrenar 1 ciclo
+        Flux.train!(loss, ann, data, opt_state);
+
+        # Calcular losses actuales
+        current_train_loss = loss(ann, inputs_train, targets_train);
+        push!(trainingLosses, current_train_loss);
+
+        if has_test
+            push!(testLosses, loss(ann, inputs_test, targets_test));
+        end
+
+        if has_val
+            current_val_loss = loss(ann, inputs_val, targets_val);
+            push!(validationLosses, current_val_loss);
+
+            # Lógica de Parada Temprana
+            if current_val_loss < best_val_loss
+                best_val_loss = current_val_loss;
+                best_ann = deepcopy(ann); # ¡Importante! Usar deepcopy
+                epochsWithoutImprovement = 0;
+            else
+                epochsWithoutImprovement += 1;
+            end
+
+            if epochsWithoutImprovement >= maxEpochsVal
+                break;
+            end
+        else
+            # Si no hay validación, el criterio de parada es el minLoss de entrenamiento
+            # y la mejor red es simplemente la actual.
+            best_ann = ann; 
+            if current_train_loss <= minLoss
+                break;
+            end
+        end
+    end
+
+    # Si no hubo validación, devolvemos la red del último ciclo (ann).
+    # Si hubo validación, devolvemos la mejor encontrada (best_ann).
+    final_ann = has_val ? best_ann : ann;
+
+    return (final_ann, trainingLosses, validationLosses, testLosses);
 end;
 
 function trainClassANN(topology::AbstractArray{<:Int,1},
@@ -285,9 +375,26 @@ function trainClassANN(topology::AbstractArray{<:Int,1},
     testDataset::      Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,1}}=(Array{eltype(trainingDataset[1]),2}(undef,0,size(trainingDataset[1],2)), falses(0)),
     transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)),
     maxEpochs::Int=1000, minLoss::Real=0.0, learningRate::Real=0.01, maxEpochsVal::Int=20)
-    #
-    # Codigo a desarrollar
-    #
+    
+    # Convertir vectores de salida a matrices columna (reshape) para los 3 conjuntos
+    train_y_matrix = reshape(trainingDataset[2], :, 1);
+    val_y_matrix   = reshape(validationDataset[2], :, 1);
+    test_y_matrix  = reshape(testDataset[2], :, 1);
+
+    # Reconstruir las tuplas
+    trainingDataset_m   = (trainingDataset[1], train_y_matrix);
+    validationDataset_m = (validationDataset[1], val_y_matrix);
+    testDataset_m       = (testDataset[1], test_y_matrix);
+
+    # Llamar a la función principal
+    return trainClassANN(topology, trainingDataset_m;
+        validationDataset=validationDataset_m,
+        testDataset=testDataset_m,
+        transferFunctions=transferFunctions,
+        maxEpochs=maxEpochs,
+        minLoss=minLoss,
+        learningRate=learningRate,
+        maxEpochsVal=maxEpochsVal);
 end;
 
 
