@@ -23,7 +23,7 @@ Pkg.status("Flux")
 
 # Cargamos el dataset
 using DelimitedFiles: readdlm
-dataset = readdlm("Practica1/iris.data",',');
+dataset = readdlm("iris.data",',');
 # Preparamos las entradas
 inputs = convert(Array{Float32,2}, dataset[:,1:4]);
 

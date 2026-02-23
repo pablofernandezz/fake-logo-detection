@@ -343,7 +343,7 @@ function trainClassANN(topology::AbstractArray{<:Int,1},
             # Lógica de Parada Temprana
             if current_val_loss < best_val_loss
                 best_val_loss = current_val_loss;
-                best_ann = deepcopy(ann); # ¡Importante! Usar deepcopy
+                best_ann = deepcopy(ann);
                 epochsWithoutImprovement = 0;
             else
                 epochsWithoutImprovement += 1;
