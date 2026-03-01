@@ -405,10 +405,26 @@ end;
 
 
 function confusionMatrix(outputs::AbstractArray{Bool,1}, targets::AbstractArray{Bool,1})
-    #
-    # Codigo a desarrollar
-    #
-end;
+    VP = sum(outputs .& targets)
+    VN = sum(.!outputs .& .!targets)
+    FP = sum(outputs .& .!targets)
+    FN = sum(.!outputs .& targets)
+    
+    acc = accuracy(outputs, targets)
+    errorRate = 1.0 - acc
+    
+    recall      = (VP + FN == 0) ? 1.0 : VP / (VP + FN)
+    specificity = (VN + FP == 0) ? 1.0 : VN / (VN + FP)
+    precision   = (VP + FP == 0) ? 1.0 : VP / (VP + FP)
+    NPV         = (VN + FN == 0) ? 1.0 : VN / (VN + FN)
+    
+    F1 = (precision + recall == 0.0) ? 0.0 : (2 * precision * recall) / (precision + recall)
+    
+    confMatrix = [VN FP; 
+                  FN VP]
+                   
+    return (acc, errorRate, recall, specificity, precision, NPV, F1, confMatrix)
+end
 
 function confusionMatrix(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)
     #
