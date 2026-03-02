@@ -428,8 +428,8 @@ end
 
 function confusionMatrix(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)
     
-    outpouts_bool =  outputs .>= threshold;
-    return confusionMatrix(outpouts_bool, targets);
+    outputs_bool = classifyOutputs(outputs; threshold = threshold);
+    return confusionMatrix(outputs_bool, targets);
 
 end;
 
@@ -465,10 +465,6 @@ function confusionMatrix(outputs::AbstractArray{Bool,2}, targets::AbstractArray{
     else
         return (acc, errorRate, mean(recall_vec), mean(especicacion_vec), mean(precision_vec), mean(npv_vec), mean(f1_vec), confMatrix)
     end
-
-
-
-
 end;
 
 function confusionMatrix(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,2}; threshold::Real=0.5, weighted::Bool=true)
