@@ -427,15 +427,48 @@ function confusionMatrix(outputs::AbstractArray{Bool,1}, targets::AbstractArray{
 end
 
 function confusionMatrix(outputs::AbstractArray{<:Real,1}, targets::AbstractArray{Bool,1}; threshold::Real=0.5)
-    #
-    # Codigo a desarrollar
-    #
+    
+    outpouts_bool =  outputs .>= threshold;
+    return confusionMatrix(outpouts_bool, targets);
+
 end;
 
 function confusionMatrix(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2}; weighted::Bool=true)
-    #
-    # Codigo a desarrollar
-    #
+
+    size(outputs, 2) == 1 && return confusionMatrix(outputs[:, 1], targets[:, 1]);
+
+    confMatrix= Int.(outputs' * targets);
+
+    acc= accuracy(outputs, targets);
+    errorRate= 1.0 - acc;
+
+    vps = diag(confMatrix);
+    reales_clase = vec(sum(confMatrix, dims=2));
+    predichos_clase = vec(sum(confMatrix, dims=1));
+    total = sum(confMatrix);
+
+    recall_vec = (reales_clase .== 0) ? 1.0 : vps ./ reales_clase;
+
+    precision_vec = (predichos_clase .== 0) ? 1.0 : vps ./ predichos_clase;
+
+    vns = total .- (predichos_clase .+ predichos_clase .- vps);
+    reales_negativos = total .- reales_clase;
+    especicacion_vec = (reales_negativos .== 0) ? 1.0 : vns ./ reales_negativos;
+
+    predichos_negativos = total .- predichos_clase;
+    npv_vec = (predichos_negativos .== 0) ? 1.0 : vns ./ predichos_negativos;
+
+    f1_vec = (precision_vec .+ recall_vec .== 0.0) ? 0.0 : (2 .* precision_vec .* recall_vec) ./ (precision_vec .+ recall_vec);
+
+    if weighted
+        return (acc, errorRate, sum(reales_clase .* recall_vec) / total, sum(reales_clase .* especicacion_vec) / total, sum(predichos_clase .* precision_vec) / total, sum(predichos_clase .* npv_vec) / total, sum(reales_clase .* f1_vec) / total, confMatrix)
+    else
+        return (acc, errorRate, mean(recall_vec), mean(especicacion_vec), mean(precision_vec), mean(npv_vec), mean(f1_vec), confMatrix)
+    end
+
+
+
+
 end;
 
 function confusionMatrix(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,2}; threshold::Real=0.5, weighted::Bool=true)
