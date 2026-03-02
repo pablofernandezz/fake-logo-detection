@@ -9,6 +9,7 @@
 using Statistics
 using Flux 
 using Flux.Losses
+using LinearAlgebra
 
 
 function oneHotEncoding(feature::AbstractArray{<:Any,1}, classes::AbstractArray{<:Any,1}) 
@@ -447,18 +448,18 @@ function confusionMatrix(outputs::AbstractArray{Bool,2}, targets::AbstractArray{
     predichos_clase = vec(sum(confMatrix, dims=1));
     total = sum(confMatrix);
 
-    recall_vec = (reales_clase .== 0) ? 1.0 : vps ./ reales_clase;
+    recall_vec = ifelse.(reales_clase .== 0, 1.0, vps ./ reales_clase);
 
-    precision_vec = (predichos_clase .== 0) ? 1.0 : vps ./ predichos_clase;
+    precision_vec = ifelse.(predichos_clase .== 0, 1.0, vps ./ predichos_clase);
 
     vns = total .- (predichos_clase .+ predichos_clase .- vps);
     reales_negativos = total .- reales_clase;
-    especicacion_vec = (reales_negativos .== 0) ? 1.0 : vns ./ reales_negativos;
+    especicacion_vec = ifelse.(reales_negativos .== 0, 1.0, vns ./ reales_negativos);
 
     predichos_negativos = total .- predichos_clase;
-    npv_vec = (predichos_negativos .== 0) ? 1.0 : vns ./ predichos_negativos;
+    npv_vec = ifelse.(predichos_negativos .== 0, 1.0, vns ./ predichos_negativos);
 
-    f1_vec = (precision_vec .+ recall_vec .== 0.0) ? 0.0 : (2 .* precision_vec .* recall_vec) ./ (precision_vec .+ recall_vec);
+    f1_vec = ifelse.(precision_vec .+ recall_vec .== 0.0, 0.0, (2 .* precision_vec .* recall_vec) ./ (precision_vec .+ recall_vec));
 
     if weighted
         return (acc, errorRate, sum(reales_clase .* recall_vec) / total, sum(reales_clase .* especicacion_vec) / total, sum(predichos_clase .* precision_vec) / total, sum(predichos_clase .* npv_vec) / total, sum(reales_clase .* f1_vec) / total, confMatrix)

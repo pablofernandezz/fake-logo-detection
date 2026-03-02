@@ -23,7 +23,7 @@ Pkg.status("MLJ")
 
 # Cargamos el dataset
 using DelimitedFiles: readdlm
-dataset = readdlm("iris.data",',');
+dataset = readdlm("Practica1/iris.data",',');
 # Preparamos las entradas
 inputs = convert(Array{Float32,2}, dataset[:,1:4]);
 targets = dataset[:,5];
