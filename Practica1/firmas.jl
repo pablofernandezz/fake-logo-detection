@@ -414,10 +414,10 @@ function confusionMatrix(outputs::AbstractArray{Bool,1}, targets::AbstractArray{
     acc = accuracy(outputs, targets)
     errorRate = 1.0 - acc
     
-    recall      = (VP + FN == 0) ? 1.0 : VP / (VP + FN)
+    recall = (VP + FN == 0) ? 1.0 : VP / (VP + FN)
     specificity = (VN + FP == 0) ? 1.0 : VN / (VN + FP)
-    precision   = (VP + FP == 0) ? 1.0 : VP / (VP + FP)
-    NPV         = (VN + FN == 0) ? 1.0 : VN / (VN + FN)
+    precision = (VP + FP == 0) ? 1.0 : VP / (VP + FP)
+    NPV = (VN + FN == 0) ? 1.0 : VN / (VN + FN)
     
     F1 = (precision + recall == 0.0) ? 0.0 : (2 * precision * recall) / (precision + recall)
     
@@ -435,49 +435,64 @@ function confusionMatrix(outputs::AbstractArray{<:Real,1}, targets::AbstractArra
 end;
 
 function confusionMatrix(outputs::AbstractArray{Bool,2}, targets::AbstractArray{Bool,2}; weighted::Bool=true)
-
-    size(outputs, 2) == 1 && return confusionMatrix(outputs[:, 1], targets[:, 1]);
-
-    confMatrix= Int.(outputs' * targets);
-
-    acc= accuracy(outputs, targets);
-    errorRate= 1.0 - acc;
-
-    vps = diag(confMatrix);
-    reales_clase = vec(sum(confMatrix, dims=2));
-    predichos_clase = vec(sum(confMatrix, dims=1));
-    total = sum(confMatrix);
-
-    recall_vec = ifelse.(reales_clase .== 0, 1.0, vps ./ reales_clase);
-
-    precision_vec = ifelse.(predichos_clase .== 0, 1.0, vps ./ predichos_clase);
-
-    vns = total .- (predichos_clase .+ predichos_clase .- vps);
-    reales_negativos = total .- reales_clase;
-    especicacion_vec = ifelse.(reales_negativos .== 0, 1.0, vns ./ reales_negativos);
-
-    predichos_negativos = total .- predichos_clase;
-    npv_vec = ifelse.(predichos_negativos .== 0, 1.0, vns ./ predichos_negativos);
-
-    f1_vec = ifelse.(precision_vec .+ recall_vec .== 0.0, 0.0, (2 .* precision_vec .* recall_vec) ./ (precision_vec .+ recall_vec));
-
-    if weighted
-        return (acc, errorRate, sum(reales_clase .* recall_vec) / total, sum(reales_clase .* especicacion_vec) / total, sum(predichos_clase .* precision_vec) / total, sum(predichos_clase .* npv_vec) / total, sum(reales_clase .* f1_vec) / total, confMatrix)
-    else
-        return (acc, errorRate, mean(recall_vec), mean(especicacion_vec), mean(precision_vec), mean(npv_vec), mean(f1_vec), confMatrix)
+    
+    @assert size(outputs, 2) == size(targets, 2)
+    @assert size(outputs, 2) != 2
+    
+    numClasses = size(outputs, 2)
+    
+    if numClasses == 1
+        return confusionMatrix(outputs[:, 1], targets[:, 1])
     end
-end;
+    
+    recall_vec = zeros(Float64, numClasses)
+    specificity_vec = zeros(Float64, numClasses)
+    precision_vec = zeros(Float64, numClasses)
+    NPV_vec = zeros(Float64, numClasses)
+    F1_vec = zeros(Float64, numClasses)
+    
+    for c in 1:numClasses
+        _, _, recall_vec[c], specificity_vec[c], precision_vec[c], NPV_vec[c], F1_vec[c], _ = confusionMatrix(outputs[:, c], targets[:, c])
+    end
+    
+    confMatrix = targets' * outputs
+    
+    if weighted
+        pesos = vec(sum(targets, dims=1))
+        total_instancias = sum(pesos)
+        
+        recall = sum(recall_vec .* pesos) / total_instancias
+        specificity = sum(specificity_vec .* pesos) / total_instancias
+        precision = sum(precision_vec .* pesos) / total_instancias
+        NPV = sum(NPV_vec .* pesos) / total_instancias
+        F1 = sum(F1_vec .* pesos) / total_instancias
+    else
+        recall = mean(recall_vec)
+        specificity = mean(specificity_vec)
+        precision = mean(precision_vec)
+        NPV = mean(NPV_vec)
+        F1 = mean(F1_vec)
+    end
+    
+    acc = accuracy(outputs, targets)
+    errorRate = 1.0 - acc
+    
+    return (acc, errorRate, recall, specificity, precision, NPV, F1, confMatrix)
+end
 
 function confusionMatrix(outputs::AbstractArray{<:Real,2}, targets::AbstractArray{Bool,2}; threshold::Real=0.5, weighted::Bool=true)
-    #
-    # Codigo a desarrollar
-    #
+    outputs_bool = classifyOutputs(outputs; threshold = threshold);
+    return confusionMatrix(outputs_bool, targets; weighted = weighted);
 end;
 
 function confusionMatrix(outputs::AbstractArray{<:Any,1}, targets::AbstractArray{<:Any,1}, classes::AbstractArray{<:Any,1}; weighted::Bool=true)
-    #
-    # Codigo a desarrollar
-    #
+    @assert (all([in(label, classes) for label in vcat(targets, outputs)]));
+
+    outputs_bool = oneHotEncoding(outputs, classes);
+    targets_bool = oneHotEncoding(targets, classes);
+    
+    return confusionMatrix(outputs_bool, targets_bool; weighted = weighted);
+
 end;
 
 function confusionMatrix(outputs::AbstractArray{<:Any,1}, targets::AbstractArray{<:Any,1}; weighted::Bool=true)
