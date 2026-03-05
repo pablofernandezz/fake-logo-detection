@@ -492,13 +492,12 @@ function confusionMatrix(outputs::AbstractArray{<:Any,1}, targets::AbstractArray
     targets_bool = oneHotEncoding(targets, classes);
     
     return confusionMatrix(outputs_bool, targets_bool; weighted = weighted);
-
 end;
 
 function confusionMatrix(outputs::AbstractArray{<:Any,1}, targets::AbstractArray{<:Any,1}; weighted::Bool=true)
-    #
-    # Codigo a desarrollar
-    #
+    classes = unique(vcat(targets, outputs));
+
+    return confusionMatrix(outputs, targets, classes; weighted = weighted);
 end;
 
 using SymDoME
