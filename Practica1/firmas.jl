@@ -563,10 +563,129 @@ function ANNCrossValidation(topology::AbstractArray{<:Int,1},
     numExecutions::Int=50,
     transferFunctions::AbstractArray{<:Function,1}=fill(σ, length(topology)),
     maxEpochs::Int=1000, minLoss::Real=0.0, learningRate::Real=0.01, validationRatio::Real=0, maxEpochsVal::Int=20)
-    #
-    # Codigo a desarrollar
-    #
-end;
+    
+    # separar dataset e identificar las clases
+    inputs, targets_cat = dataset
+    classes = unique(targets_cat)
+    numClasses = length(classes)
+    
+    # codificar las salidas deseadas mediante oneHotEncoding pasándole el vector classes
+    targets_oh = oneHotEncoding(targets_cat, classes)
+    
+    # 3. calcular el número de folds
+    numFolds = maximum(crossValidationIndices)
+    
+    # 4. crear vectores para almacenar el promedio de cada métrica en cada fold
+    acc_folds = Float64[]
+    err_folds = Float64[]
+    sen_folds = Float64[]
+    esp_folds = Float64[]
+    vpp_folds = Float64[]
+    vpn_folds = Float64[]
+    f1_folds  = Float64[]
+    
+    # 5. matriz de confusión global con valores a 0 (se irá sumando)
+    global_cm = zeros(Float64, numClasses, numClasses)
+    
+    # bucle externo: iterar por cada fold
+    for fold in 1:numFolds
+        # índices para entrenamiento y test de este fold
+        test_idxs = (crossValidationIndices .== fold)
+        train_idxs = .!test_idxs
+        
+        inputs_train = inputs[train_idxs, :]
+        targets_train = targets_oh[train_idxs, :]
+        
+        inputs_test = inputs[test_idxs, :]
+        targets_test = targets_oh[test_idxs, :]
+        
+        # vectores para recopilar las metricas de las 'numExecutions' dentro de este fold
+        acc_execs = Float64[]
+        err_execs = Float64[]
+        sen_execs = Float64[]
+        esp_execs = Float64[]
+        vpp_execs = Float64[]
+        vpn_execs = Float64[]
+        f1_execs  = Float64[]
+        
+        # array 3D para matrices de confusión de cada ejecución (numClasses x numClasses x numExecutions)
+        cm_execs = Array{Float64, 3}(undef, numClasses, numClasses, numExecutions)
+        
+        # bucle interno: Múltiples entrenamientos para paliar la aleatoriedad de la RNA
+        for exec in 1:numExecutions
+            if validationRatio > 0
+                # calcular el ratio ajustado de validación para el conjunto de entrenamiento actual
+                N_total = size(inputs, 1)
+                N_train_fold = size(inputs_train, 1)
+                val_ratio_fold = (N_total * validationRatio) / N_train_fold
+                
+                # obtener índices de sub-entrenamiento y validación
+                train_val_idxs, val_val_idxs = holdOut(N_train_fold, val_ratio_fold)
+                
+                x_t = inputs_train[train_val_idxs, :]
+                y_t = targets_train[train_val_idxs, :]
+                x_v = inputs_train[val_val_idxs, :]
+                y_v = targets_train[val_val_idxs, :]
+                
+                # entrenar RNA con conjunto de validación
+                # (tomaar solo la red devuelta ignorando los historiales de loss)
+                ann = trainClassANN(topology, (x_t, y_t), 
+                                    validationDataset=(x_v, y_v),
+                                    transferFunctions=transferFunctions,
+                                    maxEpochs=maxEpochs, minLoss=minLoss, 
+                                    learningRate=learningRate, maxEpochsVal=maxEpochsVal)[1]
+            else
+                # entrenar RNA sin conjunto de validación
+                ann = trainClassANN(topology, (inputs_train, targets_train), 
+                                    transferFunctions=transferFunctions,
+                                    maxEpochs=maxEpochs, minLoss=minLoss, 
+                                    learningRate=learningRate)[1]
+            end
+            
+            # obtener las salidas de la RNA con el conjunto de test (traspuestos según convención de Flux)
+            outputs_test = ann(inputs_test')'
+            
+            # calcular métricas con confusionMatrix
+            acc, err, sen, esp, vpp, vpn, f1, cm = confusionMatrix(outputs_test, targets_test)
+            
+            # almacenar resultados de la ejecución
+            push!(acc_execs, acc)
+            push!(err_execs, err)
+            push!(sen_execs, sen)
+            push!(esp_execs, esp)
+            push!(vpp_execs, vpp)
+            push!(vpn_execs, vpn)
+            push!(f1_execs, f1)
+            
+            cm_execs[:, :, exec] = cm
+        end
+        
+        # una vez hechas todas las ejecuciones, se hace la media de las métricas para este fold
+        push!(acc_folds, mean(acc_execs))
+        push!(err_folds, mean(err_execs))
+        push!(sen_folds, mean(sen_execs))
+        push!(esp_folds, mean(esp_execs))
+        push!(vpp_folds, mean(vpp_execs))
+        push!(vpn_folds, mean(vpn_execs))
+        push!(f1_folds,  mean(f1_execs))
+        
+        # promedio de la matriz de confusión (sobre la 3ª dimensión) y suma a la matriz global
+        cm_mean_fold = dropdims(mean(cm_execs, dims=3), dims=3)
+        global_cm .+= cm_mean_fold
+    end
+    
+    # devolver una tupla con la media y desviación típica de cada métrica + matriz de confusión global
+    return (
+        (mean(acc_folds), std(acc_folds)),
+        (mean(err_folds), std(err_folds)),
+        (mean(sen_folds), std(sen_folds)),
+        (mean(esp_folds), std(esp_folds)),
+        (mean(vpp_folds), std(vpp_folds)),
+        (mean(vpn_folds), std(vpn_folds)),
+        (mean(f1_folds),  std(f1_folds)),
+        global_cm
+    )
+end
 
 
 # ----------------------------------------------------------------------------------------------
