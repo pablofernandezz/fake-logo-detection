@@ -505,22 +505,97 @@ using GeneticProgramming
 
 
 function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,1}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
-    #
-    # Codigo a desarrollar
-    #
+    trainingInputs = trainingDataset[1]
+    trainingTargets = trainingDataset[2]
+    
+    trainInp64 = Float64.(trainingInputs)
+    testInp64 = Float64.(testInputs)
+    
+    resultado_dome = dome(trainInp64, trainingTargets; maximumNodes = maximumNodes)
+    
+    model = resultado_dome[4]
+    
+    testOutputs = evaluateTree(model, testInp64)
+    
+    if isa(testOutputs, Real)
+        testOutputs = repeat([testOutputs], size(testInputs, 1))
+    end
+    
+    return testOutputs
 end;
 
 function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
-    #
-    # Codigo a desarrollar
-    #
+    trainingInputs = trainingDataset[1]
+    trainingTargets = trainingDataset[2]
+    
+    num_columnas = size(trainingTargets, 2)
+    num_instancias_test = size(testInputs, 1)
+    
+    # Si solo hay una columna, es clasificación binaria 
+    if num_columnas == 1
+        vector_targets = vec(trainingTargets)
+        
+        salida_vector = trainClassDoME((trainingInputs, vector_targets), testInputs, maximumNodes)
+        
+        matriz_final = reshape(salida_vector, num_instancias_test, 1)
+        return matriz_final
+        
+    else
+        # Si hay más de 1 columna, aplicamos "Uno contra todos"
+        # Crear una matriz vacía para guardar los resultados
+        matriz_salida = zeros(Float64, num_instancias_test, num_columnas)
+        
+        for i in 1:num_columnas
+            columna_actual = trainingTargets[:, i]
+            
+            salida_columna = trainClassDoME((trainingInputs, columna_actual), testInputs, maximumNodes)
+            
+            matriz_salida[:, i] = salida_columna
+        end
+        
+        return matriz_salida
+    end
 end;
 
 
 function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{<:Any,1}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
-    #
-    # Codigo a desarrollar
-    #
+    trainingInputs = trainingDataset[1]
+    trainingTargets = trainingDataset[2]
+    
+    classes = unique(trainingTargets)
+    
+    tipo_etiqueta = eltype(trainingTargets)
+    num_instancias_test = size(testInputs, 1)
+    testOutputs = Array{tipo_etiqueta, 1}(undef, num_instancias_test)
+    
+    targets_codificados = oneHotEncoding(trainingTargets, classes)
+    
+    testOutputsDOME = trainClassDoME((trainingInputs, targets_codificados), testInputs, maximumNodes)
+    
+    testOutputsBool = classifyOutputs(testOutputsDOME; threshold=0)
+    
+    # Caso A: Si solo hay 1 o 2 clases 
+    if length(classes) <= 2
+        # Convertir la matriz de resultados a un vector 
+        vector_bool = vec(testOutputsBool)
+        
+        # A los verdaderos les ponemos la clase 1
+        testOutputs[vector_bool] .= classes[1]
+        
+        # Si existe una clase 2, a los falsos les ponemos la clase 2
+        if length(classes) == 2
+            testOutputs[.!vector_bool] .= classes[2]
+        end
+        
+    # Caso B: Si hay más de 2 clases
+    else
+        for i in 1:length(classes)
+            posiciones = testOutputsBool[:, i]
+            testOutputs[posiciones] .= classes[i]
+        end
+    end
+    
+    return testOutputs
 end;
 
 
