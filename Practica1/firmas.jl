@@ -609,27 +609,50 @@ using Random
 using Random:seed!
 
 function crossvalidation(N::Int64, k::Int64)
-    #
-    # Codigo a desarrollar
-    #
+    # vector con k elementos ordenados, desde 1 hasta k.
+    numRepeticiones = ceil(Int, N/k)
+    # vector con repeticiones hasta que la longitud sea mayor o igual a N
+    vectorRepeticiones = repeat(1:k, numRepeticiones)
+    # tomar los N primeros valores
+    vectorNElementos=vectorRepeticiones[1:N]
+    # desordenar este vector y devolverlo
+    shuffle!(vectorNElementos)
+    return vectorNElementos
 end;
 
 function crossvalidation(targets::AbstractArray{Bool,1}, k::Int64)
-    #
-    # Codigo a desarrollar
-    #
+    N = length(targets)
+
+    # vector de índices
+    indices = zeros(Int, N)
+
+    # llamadas func anterior (inst positivas y negativas)
+    indices[targets] = crossvalidation(sum(targets), k)
+    indices[.!targets] = crossvalidation(sum(.!targets), k)
+
+    return indices
 end;
 
 function crossvalidation(targets::AbstractArray{Bool,2}, k::Int64)
-    #
-    # Codigo a desarrollar
-    #
+    N = size(targets, 1)
+
+    # vector de índices
+    indices = zeros(Int, N)
+    numClases = size(targets, 2)
+
+    for c in 1:numClases
+        ## contar elementos, llamar a crossvalidation y asignar
+        indices[targets[:, c]] = crossvalidation(sum(targets[:, c]), k)
+    end
+
+    return indices
 end;
 
 function crossvalidation(targets::AbstractArray{<:Any,1}, k::Int64)
-    #
-    # Codigo a desarrollar
-    #
+    targetsOhe = oneHotEncoding(targets)
+    
+    # devuelve el vector de valores enteros con los índices
+    return crossvalidation(targetsOhe, k)
 end;
 
 function ANNCrossValidation(topology::AbstractArray{<:Int,1},
