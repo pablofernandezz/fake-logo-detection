@@ -521,7 +521,7 @@ function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, Abstract
 end
 
 
-function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
+function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)    
     trainingInputs = trainingDataset[1]
     trainingTargets = trainingDataset[2]
     
@@ -546,7 +546,33 @@ function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, Abstract
     end
 end
 
-
+function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{<:Any,1}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
+    trainingInputs = trainingDataset[1]
+    trainingTargets = trainingDataset[2]
+    
+    classes = unique(trainingTargets)
+    testOutputs = Array{eltype(trainingTargets), 1}(undef, size(testInputs, 1))
+    
+    # Convierte las etiquetas Any a matriz booleana y llama a la versión 2
+    targets_codificados = oneHotEncoding(trainingTargets, classes)
+    testOutputsDOME = trainClassDoME((trainingInputs, targets_codificados), testInputs, maximumNodes)
+    
+    testOutputsBool = classifyOutputs(testOutputsDOME; threshold=0) 
+    
+    if length(classes) <= 2
+        vector_bool = vec(testOutputsBool)
+        testOutputs[vector_bool] .= classes[1]
+        if length(classes) == 2
+            testOutputs[.!vector_bool] .= classes[2]
+        end
+    else
+        for numClass in 1:length(classes)
+            testOutputs[testOutputsBool[:, numClass]] .= classes[numClass]
+        end
+    end
+    
+    return testOutputs
+end
 
 
 # ----------------------------------------------------------------------------------------------
