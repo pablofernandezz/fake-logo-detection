@@ -670,10 +670,10 @@ function ANNCrossValidation(topology::AbstractArray{<:Int,1},
     # codificar las salidas deseadas mediante oneHotEncoding pasándole el vector classes
     targets_oh = oneHotEncoding(targets_cat, classes)
     
-    # 3. calcular el número de folds
+    # calcular el número de folds
     numFolds = maximum(crossValidationIndices)
     
-    # 4. crear vectores para almacenar el promedio de cada métrica en cada fold
+    # crear vectores para almacenar el promedio de cada métrica en cada fold
     acc_folds = Float64[]
     err_folds = Float64[]
     sen_folds = Float64[]
@@ -682,7 +682,7 @@ function ANNCrossValidation(topology::AbstractArray{<:Int,1},
     vpn_folds = Float64[]
     f1_folds  = Float64[]
     
-    # 5. matriz de confusión global con valores a 0 (se irá sumando)
+    # matriz de confusión global con valores a 0 (se irá sumando)
     global_cm = zeros(Float64, numClasses, numClasses)
     
     # bucle externo: iterar por cada fold
@@ -726,7 +726,6 @@ function ANNCrossValidation(topology::AbstractArray{<:Int,1},
                 y_v = targets_train[val_val_idxs, :]
                 
                 # entrenar RNA con conjunto de validación
-                # (tomaar solo la red devuelta ignorando los historiales de loss)
                 ann = trainClassANN(topology, (x_t, y_t), 
                                     validationDataset=(x_v, y_v),
                                     transferFunctions=transferFunctions,
@@ -740,7 +739,7 @@ function ANNCrossValidation(topology::AbstractArray{<:Int,1},
                                     learningRate=learningRate)[1]
             end
             
-            # obtener las salidas de la RNA con el conjunto de test (traspuestos según convención de Flux)
+            # obtener las salidas de la RNA con el conjunto de test 
             outputs_test = ann(inputs_test')'
             
             # calcular métricas con confusionMatrix
@@ -767,7 +766,6 @@ function ANNCrossValidation(topology::AbstractArray{<:Int,1},
         push!(vpn_folds, mean(vpn_execs))
         push!(f1_folds,  mean(f1_execs))
         
-        # promedio de la matriz de confusión (sobre la 3ª dimensión) y suma a la matriz global
         cm_mean_fold = dropdims(mean(cm_execs, dims=3), dims=3)
         global_cm .+= cm_mean_fold
     end
