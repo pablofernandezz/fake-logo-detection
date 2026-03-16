@@ -504,40 +504,45 @@ using SymDoME
 using GeneticProgramming
 
 
-function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
-    inputs, targets = trainingDataset
-    num_columnas = size(targets, 2)
+function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,1}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
+    trainingInputs = Float64.(trainingDataset[1])
+    testInputs_float = Float64.(testInputs)
+    trainingTargets = trainingDataset[2]
     
-    if num_columnas == 1
-        return reshape(trainClassDoME((inputs, vec(targets)), testInputs, maximumNodes), :, 1)
-    else
-        return reduce(hcat, [trainClassDoME((inputs, targets[:, i]), testInputs, maximumNodes) for i in 1:num_columnas])
+    model = dome(trainingInputs, trainingTargets; maximumNodes = maximumNodes)[1]
+    
+    testOutputs = evaluateTree(model, testInputs_float)
+    
+    if isa(testOutputs, Real)
+        testOutputs = repeat([testOutputs], size(testInputs, 1))
     end
+    
+    return testOutputs 
 end
 
 
-function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{<:Any,1}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
-    inputs, targets = trainingDataset
-    classes = unique(targets)
-    num_instancias = size(testInputs, 1)
+function trainClassDoME(trainingDataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{Bool,2}}, testInputs::AbstractArray{<:Real,2}, maximumNodes::Int)
+    trainingInputs = trainingDataset[1]
+    trainingTargets = trainingDataset[2]
     
-    targets_codificados = oneHotEncoding(targets, classes)
-    preds_dome = trainClassDoME((inputs, targets_codificados), testInputs, maximumNodes)
+    num_columnas = size(trainingTargets, 2)
+    num_instancias_test = size(testInputs, 1)
     
-    preds_bool = classifyOutputs(preds_dome; threshold=0)
-    
-    if length(classes) == 1
-        return fill(classes[1], num_instancias)
-        
-    elseif length(classes) == 2
-        return ifelse.(vec(preds_bool), classes[1], classes[2])
+    if num_columnas == 1
+        vector_targets = vec(trainingTargets)
+        salida_vector = trainClassDoME((trainingInputs, vector_targets), testInputs, maximumNodes)
+        return reshape(salida_vector, num_instancias_test, 1) 
         
     else
-        testOutputs = Array{eltype(targets), 1}(undef, num_instancias)
-        for (i, cls) in enumerate(classes)
-            testOutputs[preds_bool[:, i]] .= cls
+        matriz_salida = zeros(Float64, num_instancias_test, num_columnas) 
+        
+        for i in 1:num_columnas 
+            columna_actual = trainingTargets[:, i]
+            salida_columna = trainClassDoME((trainingInputs, columna_actual), testInputs, maximumNodes)
+            matriz_salida[:, i] = salida_columna 
         end
-        return testOutputs
+        
+        return matriz_salida 
     end
 end
 
