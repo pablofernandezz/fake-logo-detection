@@ -772,9 +772,99 @@ DTClassifier  = MLJ.@load DecisionTreeClassifier pkg=DecisionTree verbosity=0
 
 
 function modelCrossValidation(modelType::Symbol, modelHyperparameters::Dict, dataset::Tuple{AbstractArray{<:Real,2}, AbstractArray{<:Any,1}}, crossValidationIndices::Array{Int64,1})
-    #
-    # Codigo a desarrollar
-    #
+
+    if modelType == :ANN
+        topology = modelHyperparameters["topology"]
+
+        return ANNCrossValidation(topology, dataset, crossValidationIndices; 
+            numExecutions= get(modelHyperparameters, "numExecutions", 50),
+            transferFunctions= get(modelHyperparameters, "transferFunctions", fill(σ, length(topology))),
+            maxEpochs= get(modelHyperparameters, "maxEpochs", 1000),
+            minLoss= get(modelHyperparameters, "minLoss", 0.0),
+            learningRate= get(modelHyperparameters, "learningRate", 0.01),
+            validationRatio= get(modelHyperparameters, "validationRatio", 0.0),
+            maxEpochsVal= get(modelHyperparameters, "maxEpochsVal", 20) 
+        )
+    end
+
+    inputs = dataset[1]
+    targets = string.(dataset[2])
+
+    classes = unique(targets)
+    numClasses = length(classes)
+    numFolds = maximum(crossValidationIndices)
+
+    acc_folds, err_folds, sen_folds, esp_folds, vpp_folds, vpn_folds, f1_folds = [Float64[] for _ in 1:7]
+    global_cm = zeros(Float64, numClasses, numClasses)
+
+    for fold in 1:numFolds
+        test_idxs = (crossValidationIndices .== fold)
+        train_idxs = .!test_idxs
+
+        x_train, y_train = inputs[train_idxs, :], targets[train_idxs]
+        x_test, y_test = inputs[test_idxs, :], targets[test_idxs]
+
+        local testOutputs
+        
+        if modelType== :DoME
+            testOutputs = trainClassDoME((x_train, y_train), x_test, modelHyperparameters["maximumNodes"])       
+                 
+        elseif modelType in [:SVC, :DecisionTreeClassifier, :KNeighborsClassifier]
+            
+            if modelType == :SVC
+
+                kernels = Dict("linear" => LIBSVM.Kernel.Linear, "rbf" => LIBSVM.Kernel.RadialBasis, 
+                               "sigmoid" => LIBSVM.Kernel.Sigmoid, "poly" => LIBSVM.Kernel.Polynomial)
+                
+                model = SVMClassifier(
+                    kernel = kernels[modelHyperparameters["kernel"]],
+                    cost   = Float64(modelHyperparameters["C"]),
+                    gamma  = Float64(get(modelHyperparameters, "gamma", 0.0)),
+                    degree = Int32(get(modelHyperparameters, "degree", 3)),
+                    coef0  = Float64(get(modelHyperparameters, "coef0", 0.0))
+                )
+            elseif modelType == :DecisionTreeClassifier
+                model = DTClassifier(max_depth = modelHyperparameters["max_depth"], rng = 1)
+
+            elseif modelType == :KNeighborsClassifier
+                model = KNNClassifier(K = modelHyperparameters["n_neighbors"])
+            end
+
+            mach = machine(model, MLJ.table(x_train), categorical(y_train))
+            MLJ.fit!(mach, verbosity=0)
+            
+            predictions = MLJ.predict(mach, MLJ.table(x_test))
+            
+            testOutputs = (modelType == :SVC) ? predictions : mode.(predictions)
+
+        end
+
+
+        acc, err, sen, esp, vpp, vpn, f1, cm = confusionMatrix(testOutputs, y_test, classes)
+
+        push!(acc_folds, acc)
+        push!(err_folds, err)
+        push!(sen_folds, sen)
+        push!(esp_folds, esp)
+        push!(vpp_folds, vpp)
+        push!(vpn_folds, vpn)
+        push!(f1_folds, f1)
+
+        global_cm .+= cm
+
+    end
+
+    return (
+        (mean(acc_folds), std(acc_folds)),
+        (mean(err_folds), std(err_folds)),
+        (mean(sen_folds), std(sen_folds)),
+        (mean(esp_folds), std(esp_folds)),
+        (mean(vpp_folds), std(vpp_folds)),
+        (mean(vpn_folds), std(vpn_folds)),
+        (mean(f1_folds),  std(f1_folds)),
+        global_cm
+    )
+
 end;
 
 
