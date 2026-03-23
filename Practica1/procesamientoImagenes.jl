@@ -26,20 +26,28 @@ end
 
 function extractImageFeatures(img)::Vector{Float64}
     grayImg = Float64.(Gray.(img))
-    
     rows, cols = size(grayImg)
 
-    # Zonas definidas como proporción del tamaño de la imagen
-    # Zona "Rayas": 15%-55% de alto, 23%-77% de ancho
-    r1_ini = round(Int, rows * 0.15);  r1_fin = round(Int, rows * 0.55)
-    c1_ini = round(Int, cols * 0.23);  c1_fin = round(Int, cols * 0.77)
+    mascara = grayImg .< 0.5
+    filasConLogo = vec(any(mascara, dims=2))
+    colsConLogo  = vec(any(mascara, dims=1))
 
-    # Zona "Nombre": 62%-85% de alto, 23%-77% de ancho
-    r2_ini = round(Int, rows * 0.62);  r2_fin = round(Int, rows * 0.85)
-    c2_ini = round(Int, cols * 0.23);  c2_fin = round(Int, cols * 0.77)
+    filaInicio = something(findfirst(filasConLogo), 1)
+    filaFin    = something(findlast(filasConLogo),  rows)
+    colInicio  = something(findfirst(colsConLogo),  1)
+    colFin     = something(findlast(colsConLogo),   cols)
 
-    zonaRayas  = grayImg[r1_ini:r1_fin, c1_ini:c1_fin]
-    zonaNombre = grayImg[r2_ini:r2_fin, c2_ini:c2_fin]
+    logoAlto = filaFin - filaInicio
 
-    return [mean(zonaRayas), std(zonaRayas), mean(zonaNombre), std(zonaNombre)]
+    # Dividir el bounding box en 3 franjas horizontales
+    franja1 = grayImg[filaInicio : filaInicio + round(Int, logoAlto * 0.33), colInicio:colFin]
+    franja2 = grayImg[filaInicio + round(Int, logoAlto * 0.33) : filaInicio + round(Int, logoAlto * 0.66), colInicio:colFin]
+    franja3 = grayImg[filaInicio + round(Int, logoAlto * 0.66) : filaFin, colInicio:colFin]
+
+    # Cada franja aporta media y std → 6 características en total
+    return [
+        mean(franja1), std(franja1),
+        mean(franja2), std(franja2),
+        mean(franja3), std(franja3)
+    ]
 end
