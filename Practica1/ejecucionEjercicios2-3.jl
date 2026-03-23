@@ -4,6 +4,7 @@
 
 # Importamos el archivo con las soluciones a los ejercicios
 include("firmas.jl");
+include("procesamientoImagenes.jl");
 #   Cambiar "soluciones.jl" por el nombre del archivo que contenga las funciones desarrolladas
 
 
