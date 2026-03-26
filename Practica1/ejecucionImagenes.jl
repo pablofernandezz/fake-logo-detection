@@ -2,13 +2,13 @@ include("firmas.jl")
 include("procesamientoImagenes.jl")
 
 # 1. Cargar imágenes y extraer características
-(inputs, targets) = loadFolderImages("DatasetLogos/train")
+(inputs, targets) = loadFolderImages("../DatasetLogos/train")
 
 # Comprobar que las dimensiones son correctas
 println("Tamaño inputs: ", size(inputs))   # debería ser (N × 4)
 println("Tamaño targets: ", length(targets)) # debería ser N
 println("Clases encontradas: ", unique(targets)) # ["adidas_fake", "adidas_real"]
-println("Primera fila de inputs: ", inputs[1, :]) # 4 valores: mediaRayas, stdRayas, mediaNombre, stdNombre
+#println("Primera fila de inputs: ", inputs[1, :]) # 4 valores: mediaRayas, stdRayas, mediaNombre, stdNombre
 
 # 2. Crear índices de validación cruzada
 k = 10

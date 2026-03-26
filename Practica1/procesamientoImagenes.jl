@@ -28,26 +28,55 @@ function extractImageFeatures(img)::Vector{Float64}
     grayImg = Float64.(Gray.(img))
     rows, cols = size(grayImg)
 
-    mascara = grayImg .< 0.5
+    # 1. UMBRAL DINÁMICO
+    umbral = mean(grayImg)
+    mascara = grayImg .< (umbral * 0.9) # Buscamos lo que sea un poco más oscuro que la media
+    
+    # Si la máscara está casi vacía, quizás el logo es blanco sobre fondo oscuro (Invertimos)
+    if sum(mascara) < (rows * cols * 0.05)
+        mascara = grayImg .> (umbral * 1.1)
+    end
+
     filasConLogo = vec(any(mascara, dims=2))
     colsConLogo  = vec(any(mascara, dims=1))
 
+    # Encontrar la caja delimitadora (Bounding Box)
     filaInicio = something(findfirst(filasConLogo), 1)
     filaFin    = something(findlast(filasConLogo),  rows)
     colInicio  = something(findfirst(colsConLogo),  1)
     colFin     = something(findlast(colsConLogo),   cols)
 
-    logoAlto = filaFin - filaInicio
+    logoAlto  = max(1, filaFin - filaInicio)
+    logoAncho = max(1, colFin - colInicio)
 
-    # Dividir el bounding box en 3 franjas horizontales
-    franja1 = grayImg[filaInicio : filaInicio + round(Int, logoAlto * 0.33), colInicio:colFin]
-    franja2 = grayImg[filaInicio + round(Int, logoAlto * 0.33) : filaInicio + round(Int, logoAlto * 0.66), colInicio:colFin]
-    franja3 = grayImg[filaInicio + round(Int, logoAlto * 0.66) : filaFin, colInicio:colFin]
+    caracteristicas = Float64[]
 
-    # Cada franja aporta media y std → 6 características en total
-    return [
-        mean(franja1), std(franja1),
-        mean(franja2), std(franja2),
-        mean(franja3), std(franja3)
-    ]
+    # 2. CUADRÍCULA 3x3 ADAPTATIVA
+    for i in 0:2
+        for j in 0:2
+            # Calcular límites de cada celda dinámicamente
+            r_ini = filaInicio + round(Int, i * logoAlto / 3)
+            r_fin = i == 2 ? filaFin : filaInicio + round(Int, (i+1) * logoAlto / 3) - 1
+            
+            c_ini = colInicio + round(Int, j * logoAncho / 3)
+            c_fin = j == 2 ? colFin : colInicio + round(Int, (j+1) * logoAncho / 3) - 1
+            
+            # Seguros anti-desbordamiento
+            r_ini = max(1, min(r_ini, rows)); r_fin = max(r_ini, min(r_fin, rows))
+            c_ini = max(1, min(c_ini, cols)); c_fin = max(c_ini, min(c_fin, cols))
+
+            celda = grayImg[r_ini:r_fin, c_ini:c_fin]
+            
+            # Añadir media y desviación típica de la celda
+            push!(caracteristicas, mean(celda))
+            s = std(celda)
+            push!(caracteristicas, isnan(s) ? 0.0 : s) # Evitar NaN si la celda es de 1 píxel
+        end
+    end
+
+    # 3. CARACTERÍSTICAS GLOBALES
+    push!(caracteristicas, logoAncho / logoAlto) # Relación de aspecto (Aspect Ratio)
+    push!(caracteristicas, sum(mascara[filaInicio:filaFin, colInicio:colFin]) / (logoAlto * logoAncho)) # Densidad de píxeles
+
+    return caracteristicas
 end
