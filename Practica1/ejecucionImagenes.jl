@@ -2,7 +2,7 @@ include("firmas.jl")
 include("procesamientoImagenes.jl")
 
 # 1. Cargar imágenes y extraer características
-(inputs, targets) = loadFolderImages("../DatasetLogos/train")
+(inputs, targets) = loadFolderImages("DatasetLogos/train")
 
 # Comprobar que las dimensiones son correctas
 println("Tamaño inputs: ", size(inputs))   # debería ser (N × 4)
@@ -12,7 +12,10 @@ println("Clases encontradas: ", unique(targets)) # ["adidas_fake", "adidas_real"
 
 # 2. Crear índices de validación cruzada
 k = 10
-crossValIdx = crossvalidation(targets, k)
+# Pasamos los textos a un vector de booleanos true/false para que Julia
+# use la función crossvalidation(::AbstractArray{Bool,1})
+targets_bool = targets .== "adidas_fake"
+crossValIdx = crossvalidation(targets_bool, k)
 
 # 3. Probar con un modelo
 resultados = modelCrossValidation(
