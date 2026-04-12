@@ -6,7 +6,7 @@ using ImageBinarization
 using ImageMorphology
 
 # --- CONFIGURACIÓN ---
-ruta_img = "DatasetLogos/train/adidas_real/tadidas_real_24.jpg"
+ruta_img = "DatasetLogos/train/adidas_real/adidas_real_42.jpg"
 
 if !isfile(ruta_img)
     error("No se encuentra la imagen en: $ruta_img")
