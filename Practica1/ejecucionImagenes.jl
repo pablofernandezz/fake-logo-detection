@@ -4,6 +4,9 @@ include("procesamientoImagenes.jl")
 # 1. Cargar imágenes y extraer características
 (inputs, targets) = loadFolderImages("DatasetLogos/train")
 
+# Llamamos a la función definida en firmas.jl
+normalizeMinMax!(inputs) 
+
 # Comprobar que las dimensiones son correctas
 println("Tamaño inputs: ", size(inputs))   # debería ser (N × 4)
 println("Tamaño targets: ", length(targets)) # debería ser N
