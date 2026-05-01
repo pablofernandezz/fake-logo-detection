@@ -6,12 +6,12 @@ using Statistics: mean, std
 using Random
 
 # Cargamos tus funciones de firmas y procesamiento[cite: 7, 8]
-include("firmas.jl")
-include("procesamientoImagenes.jl")
+include("../firmas.jl")
+include("../procesamientoImagenes.jl")
 
 # --- CONFIGURACIÓN ---
-Random.seed!(1) # ¡CRÍTICO para que el profesor vea los mismos resultados![cite: 2, 11]
-ruta_dataset = "DatasetLogos/train_filtrado"
+Random.seed!(1) 
+ruta_dataset = "../../DatasetLogos/train_filtrado"
 tamaño_imagen = (64, 64) # Redimensionamos para agilizar las 8 arquitecturas[cite: 2, 11]
 
 # =============================================================================

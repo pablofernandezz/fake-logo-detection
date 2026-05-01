@@ -5,7 +5,7 @@ using ImageBinarization
 using ImageMorphology
 
 # =============================================================================
-# 1. FUNCIÓN DE ANÁLISIS (Basada en vuestro visualizarZonas.jl)
+# 1. FUNCIÓN DE ANÁLISIS 
 # Devuelve 'true' si detecta separación (Símbolo + Texto), 'false' si no.
 # =============================================================================
 function tiene_texto(ruta_img::String)
@@ -149,7 +149,7 @@ end
 # EJECUCIÓN
 # =============================================================================
 # Aquí indicamos de dónde lee y dónde guarda lo filtrado
-ruta_entrada = "../DatasetLogos/train"
-ruta_salida  = "../DatasetLogos/train_filtrado"
+ruta_entrada = "train"
+ruta_salida  = "train_filtrado"
 
 cribar_dataset(ruta_entrada, ruta_salida)
