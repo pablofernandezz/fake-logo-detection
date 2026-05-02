@@ -43,8 +43,7 @@ end
 
 # =============================================================================
 # 2. LIMPIEZA MORFOLÓGICA LEVE
-#    ⚠ Cierre PEQUEÑO (3x3) para no fusionar símbolo y texto.
-#    La separación ya NO depende de que sean componentes distintos.
+#    Cierre PEQUEÑO (3x3) para no fusionar símbolo y texto.
 # =============================================================================
 mascara = closing(mascara_inicial, trues(3, 3))
 
@@ -76,14 +75,14 @@ c_global_max = last(cols_activas)
 
 # =============================================================================
 # 4. PERFIL DE PROYECCIÓN HORIZONTAL
-#    Cuenta píxeles activos por fila → el hueco entre símbolo y texto
-#    aparece como un MÍNIMO LOCAL en este perfil.
+#    Cuenta píxeles activos por fila. El hueco entre símbolo y texto
+#    aparece como un mínimo local en este perfil.
 # =============================================================================
 region_logo = mascara[r_global_min:r_global_max, c_global_min:c_global_max]
 perfil      = Float64.(vec(sum(region_logo, dims=2)))
 n_filas     = length(perfil)
 
-# Suavizar para eliminar falsos mínimos (ventana ≈ 3% de la altura del logo)
+# Suavizar para eliminar falsos mínimos
 ventana = max(3, round(Int, n_filas * 0.03))
 function suavizar(v, w)
     out = zeros(Float64, length(v))
@@ -95,7 +94,7 @@ function suavizar(v, w)
 end
 perfil_suave = suavizar(perfil, ventana)
 
-# Buscar mínimo solo en la zona central (25%–75%) para evitar bordes
+# Buscar mínimo solo en la zona central para evitar bordes
 zona_ini = max(1, round(Int, n_filas * 0.25))
 zona_fin = min(n_filas, round(Int, n_filas * 0.75))
 _, idx_min_local = findmin(perfil_suave[zona_ini:zona_fin])

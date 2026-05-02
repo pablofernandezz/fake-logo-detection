@@ -5,14 +5,14 @@ using Images, FileIO
 using Statistics: mean, std
 using Random
 
-# Cargamos tus funciones de firmas y procesamiento[cite: 7, 8]
+# Cargamos funciones de firmas y procesamiento
 include("../firmas.jl")
 include("../procesamientoImagenes.jl")
 
 # --- CONFIGURACIÓN ---
 Random.seed!(1) 
-ruta_dataset = "../../DatasetLogos/train_filtrado"
-tamaño_imagen = (64, 64) # Redimensionamos para agilizar las 8 arquitecturas[cite: 2, 11]
+ruta_dataset = "../../DatasetLogos/train"
+tamaño_imagen = (64, 64) # Redimensionamos para agilizar las 8 arquitecturas
 
 # =============================================================================
 # 1. CARGA Y PREPROCESADO PARA DEEP LEARNING
@@ -36,7 +36,7 @@ function cargarDatasetDL(path, tamaño)
         end
     end
     
-    # Convertir al formato WHCN de Julia: (Ancho, Alto, 1 Canal, N Patrones)[cite: 11]
+    # Convertir al formato WHCN de Julia: (Ancho, Alto, 1 Canal, N Patrones)
     numPatrones = length(imagenes_matrices)
     inputs = Array{Float32,4}(undef, tamaño[1], tamaño[2], 1, numPatrones)
     for i in 1:numPatrones
@@ -48,7 +48,7 @@ end
 
 # Carga de datos
 inputs, labels_str = cargarDatasetDL(ruta_dataset, tamaño_imagen)
-# Convertir etiquetas a matriz booleana (Fake = true para priorizar Recall)[cite: 1, 11]
+# Convertir etiquetas a matriz booleana (Fake = true para priorizar Recall)
 targets = reshape(labels_str .== "adidas_fake", 1, :) 
 
 # =============================================================================
@@ -56,7 +56,7 @@ targets = reshape(labels_str .== "adidas_fake", 1, :)
 # =============================================================================
 
 arquitecturas = [
-    # Config 1: Básica 16-32 filtros[cite: 11]
+    # Config 1: Básica 16-32 filtros
     () -> Chain(Conv((3,3), 1=>16, pad=1, relu), MaxPool((2,2)), Conv((3,3), 16=>32, pad=1, relu), MaxPool((2,2)), x->reshape(x,:,size(x,4)), Dense(8192, 1, σ)),
     # Config 2: Más filtros (32-64)
     () -> Chain(Conv((3,3), 1=>32, pad=1, relu), MaxPool((2,2)), Conv((3,3), 32=>64, pad=1, relu), MaxPool((2,2)), x->reshape(x,:,size(x,4)), Dense(16384, 1, σ)),
@@ -78,9 +78,9 @@ arquitecturas = [
 # 3. EXPERIMENTACIÓN CON VALIDACIÓN CRUZADA (10 FOLDS)
 # =============================================================================
 
-k_folds = 2
-indices = crossvalidation(vec(targets), k_folds) # Tu función de la práctica 2[cite: 6]
-epocas_por_fold = 5 # Puedes subirlo a 100 si ves que aprende poco, o bajarlo a 30 si tarda mucho
+k_folds = 10
+indices = crossvalidation(vec(targets), k_folds)
+epocas_por_fold = 20 # Se modifica en función de si tarda mucho o si aprende poco
 
 println("--- Iniciando Experimentación Deep Learning ---")
 println("Total de imágenes: ", size(inputs, 4))
@@ -106,12 +106,12 @@ for (i, constructora) in enumerate(arquitecturas)
         x_test = inputs[:, :, :, test_idxs]
         y_test = targets[:, test_idxs]
         
-        # 3.2 Construir red y configurar entrenamiento[cite: 11]
+        # 3.2 Construir red y configurar entrenamiento
         ann = constructora()
         opt_state = Flux.setup(Adam(0.01), ann)
         loss(model, x, y) = Losses.binarycrossentropy(model(x), y)
         
-        # Un único batch con todo el conjunto de entrenamiento (como indica la guía)[cite: 2]
+        # Un único batch con todo el conjunto de entrenamiento como nos dice el enunciado
         data = [(x_train, y_train)]
         
         # 3.3 Entrenar el modelo
@@ -122,7 +122,7 @@ for (i, constructora) in enumerate(arquitecturas)
         # 3.4 Evaluar el modelo en el conjunto de test
         outputs_test = ann(x_test)
         
-        # Transponemos para que las instancias queden en filas, como esperan tus funciones
+        # Transponemos para que las instancias queden en filas
         acc, err, rec, esp, prec, npv, f1, cm = confusionMatrix(outputs_test', y_test')
         
         push!(acc_folds, acc)
@@ -131,11 +131,13 @@ for (i, constructora) in enumerate(arquitecturas)
         cm_global .+= cm
     end
     
-    # 3.5 Mostrar resultados finales de la arquitectura para copiarlos a la memoria[cite: 2]
-    println("Resultados Arquitectura $i (Media ± Desviación Típica):")
-    println("  Accuracy: ", round(mean(acc_folds), digits=4), " ± ", round(std(acc_folds), digits=4))
-    println("  F1-score: ", round(mean(f1_folds), digits=4), " ± ", round(std(f1_folds), digits=4))
-    println("  Recall:   ", round(mean(rec_folds), digits=4), " ± ", round(std(rec_folds), digits=4))
-    println("  Matriz de Confusión Global:")
-    println(cm_global)
+    # 3.5 Mostrar resultados finales
+    println("\n--- Resultados Arquitectura $i ---")
+    println("Accuracy:    ", round(mean(acc_folds), digits=4), " ± ", round(std(acc_folds), digits=4))
+    println("F1:          ", round(mean(f1_folds),  digits=4), " ± ", round(std(f1_folds),  digits=4))
+    println("Recall:      ", round(mean(rec_folds), digits=4), " ± ", round(std(rec_folds), digits=4))
+    println("Matriz de confusión Global (Suma de los 10 folds):")
+    println(round.(Int, cm_global))
+
+    GC.gc() # Llama al recolector de basura para vaciar la RAM antes de la siguiente arquitectura
 end
