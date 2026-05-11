@@ -1,10 +1,14 @@
 include("firmas.jl")
 include("procesamientoImagenes.jl")
+using Random
+
+Random.seed!(123)
+
 
 # ====================================================================
 # 1. Cargar imágenes y normalizar
 # ====================================================================
-(inputs, targets) = loadFolderImages("DatasetLogos/train_filtrado")
+(inputs, targets) = loadFolderImages("../DatasetLogos/train_filtrado")
 
 # Normalizamos los datos extraídos
 normalizeMinMax!(inputs) 

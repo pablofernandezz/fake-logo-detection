@@ -2,6 +2,7 @@ using Images
 using FileIO
 using Statistics
 
+
 function loadFolderImages(folderPath::String)
     imagePaths = String[]
     imageLabels = String[]
