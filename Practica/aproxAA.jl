@@ -28,7 +28,7 @@ crossValIdx = crossvalidation(targets_bool, k)
 # 3. BLOQUE DE MODELOS (Descomentar el que se quiera usar)
 # ====================================================================
 
-#= 3.1 Probar con un modelo (Red Neuronal Artificial)
+# 3.1 Probar con un modelo (Red Neuronal Artificial)
 resultados = modelCrossValidation(
     :ANN,
     Dict(
@@ -49,15 +49,15 @@ println("Accuracy:    ", round(acc[1], digits=4), " ± ", round(acc[2], digits=4
 println("F1:          ", round(f1[1],  digits=4), " ± ", round(f1[2],  digits=4))
 println("Recall:      ", round(recall[1], digits=4), " ± ", round(recall[2], digits=4))
 println("Matriz de confusión:\n", cm)
-=#
+
 
 
 # 3.2 Probar con un modelo (Máquinas de Vectores Soporte - SVM)
 resultados = modelCrossValidation(
     :SVC,
     Dict(
-        "kernel" => "linear",  
-        "C" => 0.1             
+        "kernel" => "poly",  
+        "C" => 10           
     ),
     (convert(Array{Float32,2}, inputs), targets),
     crossValIdx
@@ -71,7 +71,7 @@ println("Recall:      ", round(recall[1], digits=4), " ± ", round(recall[2], di
 println("Matriz de confusión:\n", cm)
 
 
-#= 3.3 Árboles de decisión
+# 3.3 Árboles de decisión
 resultados = modelCrossValidation(
     :DecisionTreeClassifier,
     Dict(
@@ -86,10 +86,10 @@ println("\n--- Resultados Árboles ---")
 println("Accuracy:    ", round(acc[1], digits=4), " ± ", round(acc[2], digits=4))
 println("F1:          ", round(f1[1],  digits=4), " ± ", round(f1[2],  digits=4))
 println("Recall:      ", round(recall[1], digits=4), " ± ", round(recall[2], digits=4))
-=#
 
 
-#= 3.4 k-vecinos más cercanos
+
+# 3.4 k-vecinos más cercanos
 resultados = modelCrossValidation(
     :KNeighborsClassifier,
     Dict(
@@ -104,10 +104,9 @@ println("\n--- Resultados kNN ---")
 println("Accuracy:    ", round(acc[1], digits=4), " ± ", round(acc[2], digits=4))
 println("F1:          ", round(f1[1],  digits=4), " ± ", round(f1[2],  digits=4))
 println("Recall:      ", round(recall[1], digits=4), " ± ", round(recall[2], digits=4))
-=#
 
 
-#= 3.5 DoMe
+# 3.5 DoMe
 resultados = modelCrossValidation(
     :DoME,
     Dict(
@@ -122,4 +121,3 @@ println("\n--- Resultados DoME ---")
 println("Accuracy:    ", round(acc[1], digits=4), " ± ", round(acc[2], digits=4))
 println("F1:          ", round(f1[1],  digits=4), " ± ", round(f1[2],  digits=4))
 println("Recall:      ", round(recall[1], digits=4), " ± ", round(recall[2], digits=4))
-=#
